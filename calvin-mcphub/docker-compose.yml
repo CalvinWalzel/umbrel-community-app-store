@@ -1,0 +1,27 @@
+version: "3.7"
+
+services:
+  app_proxy:
+    environment:
+      # The format here is: <app-id>_<docker-service-name>_1
+      APP_HOST: calvin-mcphub_server_1
+      APP_PORT: 3000
+      # MCP clients call /mcp directly with a bearer key and can't get past Umbrel's login page.
+      # MCPHub has its own dashboard login, and /mcp rejects requests without a valid key or OAuth token.
+      PROXY_AUTH_ADD: "false"
+
+  server:
+    image: samanhappy/mcphub:1.3.5@sha256:efcdc39554481cda4bf5d76cb6965f4a6c9e5a2abb1177337255a5e64a3bb5e1
+    restart: on-failure
+    environment:
+      # Seeds the "admin" user on first start only (when no users exist). Changing it later does nothing.
+      ADMIN_PASSWORD: ${APP_PASSWORD}
+      # Persistent, so dashboard sessions survive restarts (MCPHub otherwise generates one per process).
+      JWT_SECRET: ${APP_SEED}
+    volumes:
+      # mcp_settings.json (servers, groups, users, bearer keys) and the credentials encryption key.
+      - ${APP_DATA_DIR}/data/app:/app/data
+      # Package caches for npx- and uvx-launched MCP servers, so they aren't re-downloaded on every start.
+      # The image runs as root.
+      - ${APP_DATA_DIR}/data/npm:/root/.npm
+      - ${APP_DATA_DIR}/data/uv:/root/.cache/uv

@@ -1,0 +1,38 @@
+manifestVersion: 1.1
+id: calvin-mcphub
+name: MCPHub
+tagline: One endpoint for all your MCP servers
+icon: https://raw.githubusercontent.com/CalvinWalzel/umbrel-community-app-store/main/gallery/calvin-mcphub/logo.png
+category: ai
+version: "1.3.5"
+port: 3215
+description: >-
+  MCPHub runs your MCP (Model Context Protocol) servers in one place and serves them to AI clients through a single
+  HTTP endpoint. Add servers from the dashboard or its marketplace, group them, turn individual tools on or off, and
+  watch their status and logs.
+
+
+  🔒 Login: MCPHub has its own login, so umbrelOS doesn't ask for its password when you open it. Sign in as "admin"
+  with the password umbrelOS shows for this app. The password is only set on first start; change it later in
+  MCPHub itself.
+
+
+  🔌 Connecting clients: Create a key under Settings > Access & Auth > Keys, then point your client at
+  http://umbrel.local:3215/mcp (all servers), /mcp/<group> or /mcp/<server>, with the header
+  "Authorization: Bearer <key>". Outside your home network, use your Umbrel's Tailscale address instead.
+
+
+  📦 Servers launched with npx or uvx are downloaded on first use and cached in the app's data.
+developer: samanhappy
+website: https://docs.mcphub.app
+submitter: CalvinWalzel
+submission: https://github.com/CalvinWalzel/umbrel-community-app-store
+repo: https://github.com/samanhappy/mcphub
+support: https://github.com/samanhappy/mcphub/issues
+gallery: []
+releaseNotes: ""
+dependencies: []
+path: ""
+defaultUsername: "admin"
+defaultPassword: ""
+deterministicPassword: true

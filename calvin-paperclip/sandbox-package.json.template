@@ -1,0 +1,6 @@
+{
+  "name":"paperclip-plugin-calvin-runner",
+  "version":"0.1.0",
+  "type":"module",
+  "paperclipPlugin":{"manifest":"./manifest.mjs","worker":"./worker.mjs"}
+}

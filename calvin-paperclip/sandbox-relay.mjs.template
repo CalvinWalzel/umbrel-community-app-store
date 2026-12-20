@@ -1,0 +1,43 @@
+// Expose only Paperclip's authenticated runner WebSocket route on the job network.
+import {execFileSync} from 'node:child_process'
+import {readFileSync,writeFileSync,renameSync,unlinkSync} from 'node:fs'
+import https from 'node:https'
+import http from 'node:http'
+process.chdir('/tmp')
+process.umask(0o077)
+const ssl=(...args)=>execFileSync('openssl',args,{stdio:'ignore'})
+ssl('req','-new','-x509','-newkey','ec','-pkeyopt','ec_paramgen_curve:prime256v1','-nodes','-days','365','-subj','/CN=Calvin Runner CA','-addext','basicConstraints=critical,CA:TRUE','-keyout','ca.key','-out','ca.pem')
+ssl('req','-new','-newkey','ec','-pkeyopt','ec_paramgen_curve:prime256v1','-nodes','-subj','/CN=runner-relay','-keyout','leaf.key','-out','leaf.csr')
+writeFileSync('ext','subjectAltName=DNS:runner-relay\nbasicConstraints=critical,CA:FALSE\nextendedKeyUsage=serverAuth\n')
+ssl('x509','-req','-in','leaf.csr','-CA','ca.pem','-CAkey','ca.key','-CAcreateserial','-days','364','-extfile','ext','-out','leaf.pem')
+unlinkSync('ca.key')
+const server=https.createServer({key:readFileSync('leaf.key'),cert:readFileSync('leaf.pem')},(_,res)=>res.writeHead(404).end())
+unlinkSync('leaf.key')
+process.umask(0o022)
+writeFileSync('/trust/next.pem',readFileSync('ca.pem'),{mode:0o644})
+renameSync('/trust/next.pem','/trust/ca.pem')
+server.on('upgrade',(req,socket,head)=>{
+  socket.on('error',()=>socket.destroy())
+  if(req.method!=='GET'||!/^\/api\/runner\/v1\/connect\/[a-zA-Z0-9_-]+$/.test(req.url)||
+     req.headers.upgrade?.toLowerCase()!=='websocket') return socket.destroy()
+  const headers={host:'server:3100',connection:'Upgrade',upgrade:'websocket'}
+  for(const name of ['authorization','sec-websocket-key','sec-websocket-version','sec-websocket-protocol','sec-websocket-extensions']){
+    if(req.headers[name]) headers[name]=req.headers[name]
+  }
+  const proxy=http.request({hostname:'server',port:3100,path:req.url,headers,agent:false})
+  proxy.on('upgrade',(res,up,initial)=>{
+    up.on('error',()=>socket.destroy())
+    socket.on('close',()=>up.destroy())
+    up.on('close',()=>socket.destroy())
+    socket.write('HTTP/1.1 101 Switching Protocols\r\n')
+    for(let i=0;i<res.rawHeaders.length;i+=2) socket.write(res.rawHeaders[i]+': '+res.rawHeaders[i+1]+'\r\n')
+    socket.write('\r\n')
+    if(initial.length) socket.write(initial)
+    if(head.length) up.write(head)
+    up.pipe(socket).pipe(up)
+  })
+  proxy.on('response',res=>{res.resume();socket.destroy()})
+  proxy.on('error',()=>socket.destroy())
+  proxy.end()
+})
+server.listen(8443,'0.0.0.0')

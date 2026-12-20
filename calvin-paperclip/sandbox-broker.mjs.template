@@ -1,0 +1,82 @@
+import http from 'node:http'
+import fs from 'node:fs'
+import {randomUUID} from 'node:crypto'
+import {spawn} from 'node:child_process'
+import {join} from 'node:path'
+
+const socket = '/control/runner.sock'
+const uid = 1001
+const generation = randomUUID()
+const cwd = '/work/project'
+let lease
+let retiring = false
+if (process.pid !== 1 || process.getuid() !== 0) throw Error('Requires private PID namespace')
+process.setgroups([])
+for (const name of ['home','project']) {
+  const dir = join('/work',name)
+  fs.mkdirSync(dir)
+  fs.chownSync(dir,uid,uid)
+}
+const reset = () => process.exit(0)
+function execute(p) {
+  return new Promise((resolve,reject) => {
+    const child = spawn(p.command,p.args ?? [],{
+      uid,gid:uid,detached:true,cwd:p.cwd || cwd,
+      env:{PATH:'/usr/local/bin:/usr/bin:/bin',HOME:'/work/home',USER:'runner',LANG:'C.UTF-8',...p.env}
+    })
+    let bytes = 0
+    const stdout = [], stderr = []
+    const timer = setTimeout(reset,Math.min(p.timeoutMs > 0 ? p.timeoutMs : 3600000,3600000))
+    child.on('error',reject)
+    child.on('close',code => {
+      clearTimeout(timer)
+      resolve({exitCode:code ?? 1,timedOut:false,stdout:Buffer.concat(stdout).toString(),stderr:Buffer.concat(stderr).toString()})
+    })
+    for (const [stream,out] of [[child.stdout,stdout],[child.stderr,stderr]]) {
+      stream.on('data',chunk => {
+        bytes += chunk.length
+        if (bytes > 32*1024*1024) reset()
+        out.push(chunk)
+      })
+    }
+    child.stdin.on('error',()=>{})
+    child.stdin.end(p.stdin ?? '')
+  })
+}
+try { fs.unlinkSync(socket) } catch (e) { if(e.code !== 'ENOENT') throw e }
+const server = http.createServer(async(req,res)=>{
+  try {
+    let count=0
+    const chunks=[]
+    for await (const chunk of req) {
+      count+=chunk.length
+      if(count>48*1024*1024) throw Error('Input too large')
+      chunks.push(chunk)
+    }
+    const p=JSON.parse(Buffer.concat(chunks).toString())
+    const send = data => res.end(JSON.stringify(data))
+    if (retiring) throw Error('Resetting')
+    if (req.url==='/status') return send({generation,active:!!lease && p.id===lease,busy:!!lease})
+    if (req.url==='/acquire') {
+      if(lease) throw Error('Local runner busy. Retry when the active run finishes.')
+      const end=Math.min(Date.parse(p.expires || '') || Infinity,Date.now()+3600000)
+      if(end<=Date.now()) throw Error('Expired request')
+      lease=randomUUID()
+      setTimeout(reset,end-Date.now())
+      return send({providerLeaseId:lease,expiresAt:new Date(end).toISOString(),metadata:{remoteCwd:cwd,provider:'calvin'}})
+    }
+    if(!lease || p.id!==lease) throw Error('Unknown lease')
+    if(req.url==='/release') {
+      retiring=true
+      res.once('finish',reset)
+      setTimeout(reset,500)
+      return send({generation})
+    }
+    if(req.url==='/exec') return send(await execute(p))
+    throw Error('Unknown operation')
+  } catch(e) {res.statusCode=400;res.end(JSON.stringify({error:e.message}))}
+})
+server.listen(socket,()=>{
+  fs.chmodSync(socket,0o600)
+  fs.chownSync(socket,1000,1000)
+})

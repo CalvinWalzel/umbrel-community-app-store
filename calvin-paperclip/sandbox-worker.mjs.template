@@ -1,0 +1,11 @@
+import {registerHooks} from "node:module"
+// The production workspace exports TypeScript sources. Use the matching compiled shared package.
+registerHooks({resolve(name,context,next){
+  if(name==="@paperclipai/shared") return next("file:///app/packages/shared/dist/index.js",context)
+  return next(name,context)
+}})
+const {definePlugin,runWorker}=await import("/app/packages/plugins/sdk/dist/index.js")
+import handlers from './handlers.mjs'
+const plugin=definePlugin(handlers)
+export default plugin
+runWorker(plugin,import.meta.url)

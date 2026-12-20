@@ -6,7 +6,7 @@ name: Paperclip (Calvin)
 icon: https://raw.githubusercontent.com/getumbrel/umbrel-apps-gallery/master/paperclip/icon.svg
 tagline: A team of AI agents for every person
 category: ai
-version: "2026.1214.0"
+version: "2026.1214.0-1"
 port: 8861
 requiresHttps: true
 description: >-
@@ -42,6 +42,8 @@ gallery:
   - https://raw.githubusercontent.com/getumbrel/umbrel-apps-gallery/master/paperclip/4.webp
   - https://raw.githubusercontent.com/getumbrel/umbrel-apps-gallery/master/paperclip/5.webp
 releaseNotes: |-
+  Experimental community runner for one trusted job at a time. See the branch documentation before testing. The runner uses temporary storage and an internal TLS relay. This changes runner connectivity for the whole instance.
+
   This community edition requires umbrelOS 2.0 or later and uses HTTPS. It stores data separately from the official Paperclip app.
 
   This release speeds up large boards, lets you browse more than 100 tasks, syncs recent items across browsers, and lets you stop runs during startup.

@@ -8,15 +8,18 @@ services:
       PROXY_AUTH_ADD: "false"
 
   server:
+    networks: [default, relay-backend]
     image: ghcr.io/paperclipai/paperclip:2026.1214.0@sha256:c02c4afdcd7557abb4c710fad5c0a8dd0c2d03fe5780e6444ba08775b93c13fc
     user: "1000:1000"
     restart: on-failure
     environment:
+      PAPERCLIP_RUNNER_PUBLIC_URL: "wss://runner-relay:8443"
+      PAPERCLIP_RUNNER_CA_BUNDLE_PATH: "/trust/ca.pem"
       HOST: "0.0.0.0"
       PAPERCLIP_HOME: "/paperclip"
       PAPERCLIP_PUBLIC_URL: "https://${DEVICE_DOMAIN_NAME}:8861"
       PAPERCLIP_API_URL: "http://127.0.0.1:3100"
-      PAPERCLIP_ALLOWED_HOSTNAMES: "${DEVICE_DOMAIN_NAME},${DEVICE_DOMAIN_NAME}:8861,${DEVICE_HOSTNAME},${DEVICE_HOSTNAME}:8861,${APP_DOMAIN},${APP_DOMAIN}:8861,${APP_HIDDEN_SERVICE},${APP_CALVIN_PAPERCLIP_LOCAL_IPS},calvin-paperclip_server_1"
+      PAPERCLIP_ALLOWED_HOSTNAMES: "${DEVICE_DOMAIN_NAME},${DEVICE_DOMAIN_NAME}:8861,${DEVICE_HOSTNAME},${DEVICE_HOSTNAME}:8861,${APP_DOMAIN},${APP_DOMAIN}:8861,${APP_HIDDEN_SERVICE},${APP_CALVIN_PAPERCLIP_LOCAL_IPS},calvin-paperclip_server_1,server,server:3100"
       BETTER_AUTH_SECRET: "${APP_SEED}"
       PAPERCLIP_DEPLOYMENT_MODE: "authenticated"
       PAPERCLIP_DEPLOYMENT_EXPOSURE: "private"
@@ -24,3 +27,53 @@ services:
       DO_NOT_TRACK: "1"
     volumes:
       - ${APP_DATA_DIR}/data:/paperclip
+      - runner-trust:/trust:ro
+      - runner-control:/control:ro
+      - ${APP_DATA_DIR}/sandbox-package.json:/app/packages/plugins/sandbox-providers/calvin/package.json:ro
+      - ${APP_DATA_DIR}/sandbox-worker.mjs:/app/packages/plugins/sandbox-providers/calvin/worker.mjs:ro
+      - ${APP_DATA_DIR}/sandbox-manifest.mjs:/app/packages/plugins/sandbox-providers/calvin/manifest.mjs:ro
+      - ${APP_DATA_DIR}/sandbox-handlers.mjs:/app/packages/plugins/sandbox-providers/calvin/handlers.mjs:ro
+
+  runner:
+    networks: [jobs]
+    image: ghcr.io/paperclipai/paperclip:2026.1214.0@sha256:c02c4afdcd7557abb4c710fad5c0a8dd0c2d03fe5780e6444ba08775b93c13fc
+    entrypoint: ["node", "/opt/broker.mjs"]
+    command: []
+    user: "0:0"
+    restart: always
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [SETUID, SETGID, CHOWN]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 256
+    tmpfs:
+      - /work:rw,nosuid,nodev,size=1024m,mode=755
+      - /tmp:rw,nosuid,nodev,size=512m,mode=1777
+    volumes:
+      - runner-control:/control
+      - ${APP_DATA_DIR}/sandbox-broker.mjs:/opt/broker.mjs:ro
+
+  runner-relay:
+    image: ghcr.io/paperclipai/paperclip:2026.1214.0@sha256:c02c4afdcd7557abb4c710fad5c0a8dd0c2d03fe5780e6444ba08775b93c13fc
+    networks: [jobs, relay-backend]
+    entrypoint: ["node", "/opt/relay.mjs"]
+    command: []
+    user: "0:0"
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,noexec,size=4m
+    volumes:
+      - runner-trust:/trust
+      - ${APP_DATA_DIR}/sandbox-relay.mjs:/opt/relay.mjs:ro
+
+networks:
+  jobs: {}
+  relay-backend:
+    internal: true
+
+volumes:
+  runner-trust:
+  runner-control:

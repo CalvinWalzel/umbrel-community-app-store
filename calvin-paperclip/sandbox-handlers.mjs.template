@@ -1,0 +1,64 @@
+import http from 'node:http'
+import {setTimeout as delay} from 'node:timers/promises'
+
+export function request(path,data={}) {
+  return new Promise((resolve,reject)=>{
+    const req=http.request({socketPath:'/control/runner.sock',method:'POST',path,agent:false},res=>{
+      let body=''
+      res.setEncoding('utf8')
+      res.on('data',chunk=>{body+=chunk})
+      res.on('error',reject)
+      res.on('end',()=>{
+        try {
+          const value=JSON.parse(body)
+          if(res.statusCode!==200) throw Error(value.error)
+          resolve(value)
+        } catch(e){reject(e)}
+      })
+    })
+    req.on('error',reject)
+    req.setTimeout(path==='/exec'?3610000:5000,()=>req.destroy(Error('Runner timeout')))
+    req.end(JSON.stringify(data))
+  })
+}
+async function terminate({providerLeaseId:id}) {
+  if(!id) throw Error('Missing lease ID')
+  const state=await request('/status',{id})
+  if(state.active) {
+    await request('/release',{id}).catch(()=>{})
+    let confirmed=false
+    for(let i=0;i<80;i++){
+      await delay(250)
+      const next=await request('/status').catch(()=>null)
+      if(next && next.generation!==state.generation){confirmed=true;break}
+    }
+    if(!confirmed) throw Error('Runner reset unconfirmed')
+  }
+  return {providerLeaseId:id,state:'destroyed'}
+}
+export default {
+  async setup(){},
+  async onHealth(){await request('/status');return {status:'ok',message:'Runner connected'}},
+  async onEnvironmentValidateConfig(){return {ok:true,normalizedConfig:{}}},
+  async onEnvironmentProbe(){
+    let lease
+    try {
+      lease=await request('/acquire')
+      const result=await request('/exec',{id:lease.providerLeaseId,command:'sh',args:['-ec',
+        'test "$(id -u)" = 1001 && test -w . && test ! -w /control/runner.sock && node -v && tar --version && codex --version && getconf GNU_LIBC_VERSION']})
+      return {ok:result.exitCode===0,summary:result.stdout+result.stderr}
+    } catch(e){return {ok:false,summary:e.message}}
+    finally {if(lease) await terminate(lease)}
+  },
+  onEnvironmentAcquireLease:p=>request('/acquire',{expires:p.requestedExpiresAt}),
+  onEnvironmentReleaseLease:terminate,onEnvironmentDestroyLease:terminate,onEnvironmentStopLease:terminate,
+  async onEnvironmentInspectLease({providerLeaseId:id}){
+    return {providerLeaseId:id,state:(await request('/status',{id})).active?'active':'destroyed'}
+  },
+  async onEnvironmentRealizeWorkspace({lease}){
+    if(!(await request('/status',{id:lease.providerLeaseId})).active) throw Error('Inactive lease')
+    return {cwd:'/work/project',metadata:{provider:'calvin',remoteCwd:'/work/project'}}
+  },
+  onEnvironmentExecute:({lease,command,args,env,cwd,stdin,timeoutMs})=>
+    request('/exec',{id:lease.providerLeaseId,command,args,env,cwd,stdin,timeoutMs})
+}

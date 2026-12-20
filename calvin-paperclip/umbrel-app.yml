@@ -42,7 +42,9 @@ gallery:
   - https://raw.githubusercontent.com/getumbrel/umbrel-apps-gallery/master/paperclip/4.webp
   - https://raw.githubusercontent.com/getumbrel/umbrel-apps-gallery/master/paperclip/5.webp
 releaseNotes: |-
-  Experimental community runner for one trusted job at a time. See the branch documentation before testing. The runner uses temporary storage and an internal TLS relay. This changes runner connectivity for the whole instance.
+  Adds the experimental Calvin Local Runner for one trusted job at a time. The runner and relay start with the app. This changes remote runner connectivity for the entire instance. Jobs can reach the LAN and use temporary storage that resets after each run.
+
+  In Settings → System plugins, install Calvin Local Runner. Enable Environments under Experimental, add a sandbox environment with this provider, and assign it to a test agent with maximum concurrent runs set to 1. Run the environment probe and agent test before relying on it.
 
   This community edition requires umbrelOS 2.0 or later and uses HTTPS. It stores data separately from the official Paperclip app.
 

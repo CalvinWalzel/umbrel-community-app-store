@@ -1,6 +1,6 @@
 # Calvin Local Runner · experimental
 
-This branch adds an optional community sandbox provider to Paperclip 2026.1214.0. Keep it off production until a complete run has passed on Umbrel. Paperclip labels discovered bundled providers as first-party. This one is community code.
+This update adds an optional community sandbox provider to Paperclip 2026.1214.0. Keep it off production until a complete run has passed on Umbrel. Paperclip labels discovered bundled providers as first-party. This one is community code.
 
 ## How it works
 
@@ -12,9 +12,9 @@ The relay creates a private CA and a short-lived internal trust relationship on 
 
 The two services stay running. There is no CPU or RAM reservation. Temporary filesystem limits are ceilings, allocated on use. A job can consume substantial CPU and memory. The jobs bridge permits outbound traffic including reachable LAN hosts. Use trusted jobs only. Sandbox processes can read credentials and files staged for that job. This is unsuitable for untrusted repositories or multi-tenant use.
 
-## Test on a staging installation
+## Test the update
 
-1. Use a disposable clone of the store on this branch with a separate Umbrel test installation. Do not install two copies under the same ID. Back up existing data first.
+1. Back up any important data. Update Paperclip (Calvin) to package 2026.1214.0-1 through Umbrel. This keeps the same app ID, port and data directory. The bundled Paperclip version stays at 2026.1214.0.
 2. In Settings → System plugins install Calvin Local Runner. Enable experimental Environments. Add a sandbox environment with this provider and run the probe.
 3. Assign only a test Codex agent to it. Set maximum concurrent runs to 1. Leave the global default unchanged. Use a low-risk test account. Run Test your agent, then run a standard task that creates a small file and reports its contents. Check workspace sync, release and a second run. Planning commands may still need Bubblewrap.
 4. Test restart and update persistence before using the package on a live system. To roll back, reassign agents to Local, remove the test environment and plugin, and restore the original package and settings. Do not delete the data directory.

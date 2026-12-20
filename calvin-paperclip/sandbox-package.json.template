@@ -1,5 +1,5 @@
 {
-  "name":"paperclip-plugin-calvin-runner",
+  "name":"paperclip-plugin-calvin-sandbox",
   "version":"0.1.0",
   "type":"module",
   "paperclipPlugin":{"manifest":"./manifest.mjs","worker":"./worker.mjs"}

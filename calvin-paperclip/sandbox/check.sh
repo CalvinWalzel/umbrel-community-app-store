@@ -21,5 +21,5 @@ services:
 YAML
 trap 'compose down --timeout 3 --volumes' EXIT
 compose up -d runner
-compose run --rm --no-deps --entrypoint node server /tests/rpc.mjs /app/packages/plugins/sandbox-providers/calvin/worker.mjs
+compose run --rm --no-deps --entrypoint node server /tests/rpc.mjs /app/packages/plugins/calvin-local-runner/worker.mjs
 compose run --rm --no-deps --entrypoint node server /tests/test.mjs

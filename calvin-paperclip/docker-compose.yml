@@ -29,10 +29,10 @@ services:
       - ${APP_DATA_DIR}/data:/paperclip
       - runner-trust:/trust:ro
       - runner-control:/control:ro
-      - ${APP_DATA_DIR}/sandbox-package.json:/app/packages/plugins/sandbox-providers/calvin/package.json:ro
-      - ${APP_DATA_DIR}/sandbox-worker.mjs:/app/packages/plugins/sandbox-providers/calvin/worker.mjs:ro
-      - ${APP_DATA_DIR}/sandbox-manifest.mjs:/app/packages/plugins/sandbox-providers/calvin/manifest.mjs:ro
-      - ${APP_DATA_DIR}/sandbox-handlers.mjs:/app/packages/plugins/sandbox-providers/calvin/handlers.mjs:ro
+      - ${APP_DATA_DIR}/sandbox-package.json:/app/packages/plugins/calvin-local-runner/package.json:ro
+      - ${APP_DATA_DIR}/sandbox-worker.mjs:/app/packages/plugins/calvin-local-runner/worker.mjs:ro
+      - ${APP_DATA_DIR}/sandbox-manifest.mjs:/app/packages/plugins/calvin-local-runner/manifest.mjs:ro
+      - ${APP_DATA_DIR}/sandbox-handlers.mjs:/app/packages/plugins/calvin-local-runner/handlers.mjs:ro
 
   runner:
     networks: [jobs]

@@ -63,7 +63,7 @@ const server = http.createServer(async(req,res)=>{
       if(end<=Date.now()) throw Error('Expired request')
       lease=randomUUID()
       setTimeout(reset,end-Date.now())
-      return send({providerLeaseId:lease,expiresAt:new Date(end).toISOString(),metadata:{remoteCwd:cwd,provider:'calvin'}})
+      return send({providerLeaseId:lease,expiresAt:new Date(end).toISOString(),metadata:{remoteCwd:cwd,provider:'umbrel'}})
     }
     if(!lease || p.id!==lease) throw Error('Unknown lease')
     if(req.url==='/release') {

@@ -57,7 +57,7 @@ export default {
   },
   async onEnvironmentRealizeWorkspace({lease}){
     if(!(await request('/status',{id:lease.providerLeaseId})).active) throw Error('Inactive lease')
-    return {cwd:'/work/project',metadata:{provider:'calvin',remoteCwd:'/work/project'}}
+    return {cwd:'/work/project',metadata:{provider:'umbrel',remoteCwd:'/work/project'}}
   },
   onEnvironmentExecute:({lease,command,args,env,cwd,stdin,timeoutMs})=>
     request('/exec',{id:lease.providerLeaseId,command,args,env,cwd,stdin,timeoutMs})

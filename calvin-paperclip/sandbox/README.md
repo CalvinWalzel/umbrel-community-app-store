@@ -1,4 +1,4 @@
-# Calvin Local Runner · experimental
+# Umbrel Sandbox Provider · experimental
 
 This update adds an optional community sandbox provider to Paperclip 2026.1214.0. Keep it off production until a complete run has passed on Umbrel. Paperclip labels discovered bundled providers as first-party. This one is community code.
 
@@ -14,8 +14,8 @@ The two services stay running. There is no CPU or RAM reservation. Temporary fil
 
 ## Test the update
 
-1. Back up any important data. Update Paperclip (Calvin) to package 2026.1214.0-2 through Umbrel. This keeps the same app ID, port and data directory. The bundled Paperclip version stays at 2026.1214.0.
-2. In Settings → System plugins install Calvin Local Runner. Enable experimental Environments. Add a sandbox environment with this provider and run the probe.
+1. Back up any important data. Update Paperclip through Umbrel. This keeps the same app ID, port and data directory. The bundled Paperclip version stays at 2026.1214.0.
+2. In Settings → System plugins install Umbrel Sandbox Provider. Enable experimental Environments. Add a sandbox environment with this provider and run the probe.
 3. Assign only a test Codex agent to it. Set maximum concurrent runs to 1. Leave the global default unchanged. Use a low-risk test account. Run Test your agent, then run a standard task that creates a small file and reports its contents. Check workspace sync, release and a second run. Planning commands may still need Bubblewrap.
 4. Test restart and update persistence before using the package on a live system. To roll back, reassign agents to Local, remove the test environment and plugin, and restore the original package and settings. Do not delete the data directory.
 

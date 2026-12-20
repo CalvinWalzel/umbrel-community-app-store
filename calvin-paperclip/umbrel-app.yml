@@ -6,7 +6,7 @@ name: Paperclip (Calvin)
 icon: https://raw.githubusercontent.com/getumbrel/umbrel-apps-gallery/master/paperclip/icon.svg
 tagline: A team of AI agents for every person
 category: ai
-version: "2026.1214.0-2"
+version: "2026.1214.0-3"
 port: 8861
 requiresHttps: true
 description: >-
@@ -42,11 +42,11 @@ gallery:
   - https://raw.githubusercontent.com/getumbrel/umbrel-apps-gallery/master/paperclip/4.webp
   - https://raw.githubusercontent.com/getumbrel/umbrel-apps-gallery/master/paperclip/5.webp
 releaseNotes: |-
-  Fixes the Calvin Local Runner installation error. If installation failed on the previous update, retry Install in System plugins after updating. No manual build is needed.
+  The community plugin now appears as Umbrel Sandbox Provider and uses new plugin and driver IDs. Install it from System plugins. Previous provider configurations do not carry over.
 
-  Includes the experimental Calvin Local Runner for one trusted job at a time. The runner and relay start with the app. This changes remote runner connectivity for the entire instance. Jobs can reach the LAN and use temporary storage that resets after each run.
+  Includes the experimental Umbrel Sandbox Provider for one trusted job at a time. The runner and relay start with the app. This changes remote runner connectivity for the entire instance. Jobs can reach the LAN and use temporary storage that resets after each run.
 
-  In Settings → System plugins, install Calvin Local Runner. Enable Environments under Experimental, add a sandbox environment with this provider, and assign it to a test agent with maximum concurrent runs set to 1. Run the environment probe and agent test before relying on it.
+  In Settings → System plugins, install Umbrel Sandbox Provider. Enable Environments under Experimental, add a sandbox environment with this provider, and assign it to a test agent with maximum concurrent runs set to 1. Run the environment probe and agent test before relying on it.
 
   This community edition requires umbrelOS 2.0 or later and uses HTTPS. It stores data separately from the official Paperclip app.
 

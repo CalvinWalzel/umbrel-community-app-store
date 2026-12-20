@@ -6,7 +6,7 @@ import http from 'node:http'
 process.chdir('/tmp')
 process.umask(0o077)
 const ssl=(...args)=>execFileSync('openssl',args,{stdio:'ignore'})
-ssl('req','-new','-x509','-newkey','ec','-pkeyopt','ec_paramgen_curve:prime256v1','-nodes','-days','365','-subj','/CN=Calvin Runner CA','-addext','basicConstraints=critical,CA:TRUE','-keyout','ca.key','-out','ca.pem')
+ssl('req','-new','-x509','-newkey','ec','-pkeyopt','ec_paramgen_curve:prime256v1','-nodes','-days','365','-subj','/CN=Umbrel Sandbox Provider CA','-addext','basicConstraints=critical,CA:TRUE','-keyout','ca.key','-out','ca.pem')
 ssl('req','-new','-newkey','ec','-pkeyopt','ec_paramgen_curve:prime256v1','-nodes','-subj','/CN=runner-relay','-keyout','leaf.key','-out','leaf.csr')
 writeFileSync('ext','subjectAltName=DNS:runner-relay\nbasicConstraints=critical,CA:FALSE\nextendedKeyUsage=serverAuth\n')
 ssl('x509','-req','-in','leaf.csr','-CA','ca.pem','-CAkey','ca.key','-CAcreateserial','-days','364','-extfile','ext','-out','leaf.pem')

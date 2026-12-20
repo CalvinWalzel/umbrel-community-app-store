@@ -1,11 +1,11 @@
 export default {
-  id:'calvin.local-runner',apiVersion:1,version:'0.1.0',
-  displayName:'Calvin Local Runner',author:'Calvin',
+  id:'umbrel.sandbox-provider',apiVersion:1,version:'0.1.1',
+  displayName:'Umbrel Sandbox Provider',author:'Community contributors',
   description:'Community plugin. Single-use local Docker sandbox for trusted workloads.',
   categories:['automation'],capabilities:['environment.drivers.register'],
   entrypoints:{worker:'./worker.mjs'},
   environmentDrivers:[{
-    driverKey:'calvin',kind:'sandbox_provider',displayName:'Calvin Local Runner',
+    driverKey:'umbrel',kind:'sandbox_provider',displayName:'Umbrel Sandbox Provider',
     description:'One concurrent job. Temporary storage, maximum one hour.',
     sandboxCapabilities:{reusableLeases:false},
     configSchema:{type:'object',properties:{}}

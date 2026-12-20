@@ -1,5 +1,5 @@
 export default {
-  id:'umbrel.sandbox-provider',apiVersion:1,version:'0.1.1',
+  id:'umbrel.sandbox-provider',apiVersion:1,version:'0.1.2',
   displayName:'Umbrel Sandbox Provider',author:'Community contributors',
   description:'Community plugin. Single-use local Docker sandbox for trusted workloads.',
   categories:['automation'],capabilities:['environment.drivers.register'],

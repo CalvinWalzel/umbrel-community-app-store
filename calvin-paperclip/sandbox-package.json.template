@@ -1,6 +1,6 @@
 {
   "name":"paperclip-plugin-umbrel-sandbox",
-  "version":"0.1.1",
+  "version":"0.1.2",
   "type":"module",
   "paperclipPlugin":{"manifest":"./manifest.mjs","worker":"./worker.mjs"}
 }

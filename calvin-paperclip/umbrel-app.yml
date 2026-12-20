@@ -6,7 +6,7 @@ name: Paperclip (Calvin)
 icon: https://raw.githubusercontent.com/getumbrel/umbrel-apps-gallery/master/paperclip/icon.svg
 tagline: A team of AI agents for every person
 category: ai
-version: "2026.1214.0-3"
+version: "2026.1214.0-4"
 port: 8861
 requiresHttps: true
 description: >-
@@ -42,7 +42,7 @@ gallery:
   - https://raw.githubusercontent.com/getumbrel/umbrel-apps-gallery/master/paperclip/4.webp
   - https://raw.githubusercontent.com/getumbrel/umbrel-apps-gallery/master/paperclip/5.webp
 releaseNotes: |-
-  The community plugin now appears as Umbrel Sandbox Provider and uses new plugin and driver IDs. Install it from System plugins. Previous provider configurations do not carry over.
+  Fixes a sandbox startup failure by allowing Paperclip to execute its runner in the temporary workspace. The environment test now checks the actual runner binary. Select Sandbox as the driver and Umbrel Sandbox Provider as the provider.
 
   Includes the experimental Umbrel Sandbox Provider for one trusted job at a time. The runner and relay start with the app. This changes remote runner connectivity for the entire instance. Jobs can reach the LAN and use temporary storage that resets after each run.
 

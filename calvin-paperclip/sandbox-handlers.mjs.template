@@ -45,7 +45,7 @@ export default {
     try {
       lease=await request('/acquire')
       const result=await request('/exec',{id:lease.providerLeaseId,command:'sh',args:['-ec',
-        'test "$(id -u)" = 1001 && test -w . && test ! -w /control/runner.sock && node -v && tar --version && codex --version && getconf GNU_LIBC_VERSION']})
+        'test "$(id -u)" = 1001 && test -w . && test ! -w /control/runner.sock && node -v && tar --version | head -1 && codex --version && getconf GNU_LIBC_VERSION && install -m 700 /app/packages/paperclip-runner/dist/bin/paperclip-runnerd ./probe-runner && ./probe-runner --build-metadata >/dev/null && echo "Runner executable verified"']})
       return {ok:result.exitCode===0,summary:result.stdout+result.stderr}
     } catch(e){return {ok:false,summary:e.message}}
     finally {if(lease) await terminate(lease)}

@@ -47,7 +47,7 @@ services:
     security_opt: ["no-new-privileges:true"]
     pids_limit: 256
     tmpfs:
-      - /work:rw,nosuid,nodev,size=1024m,mode=755
+      - /work:rw,exec,nosuid,nodev,size=1024m,mode=755
       - /tmp:rw,nosuid,nodev,size=512m,mode=1777
     volumes:
       - runner-control:/control

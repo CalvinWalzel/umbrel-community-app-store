@@ -1,16 +1,30 @@
 manifestVersion: 1.1
 id: calvin-hindsight
 environment:
-  - name: HINDSIGHT_API_LLM_API_KEY
-    services:
-      - hindsight
-    note: >-
-      Required. Your Anthropic API key (sk-ant-...), used for extracting and consolidating memories with Claude.
+  - name: HINDSIGHT_API_LLM_PROVIDER
+    services: [hindsight]
+    default: OpenAI
+    options: [OpenAI, Anthropic]
+    note: Only the selected provider's settings are used.
+  - name: OPENAI_MODEL
+    services: [hindsight]
+    default: gpt-6-luna
+    note: OpenAI model ID.
+  - name: OPENAI_API_KEY
+    services: [hindsight]
+    note: Required for OpenAI. Enter an API key from platform.openai.com.
+  - name: ANTHROPIC_MODEL
+    services: [hindsight]
+    default: claude-haiku-5-5
+    note: Anthropic model ID.
+  - name: ANTHROPIC_API_KEY
+    services: [hindsight]
+    note: Required for Anthropic. Enter your Anthropic API key here when switching from an older release.
 name: Hindsight
 tagline: Long-term memory for AI agents
 icon: https://raw.githubusercontent.com/CalvinWalzel/umbrel-community-app-store/main/gallery/calvin-hindsight/logo.png
 category: ai
-version: "1.2.0"
+version: "1.2.0-1"
 port: 9999
 description: >-
   Hindsight is a memory system for AI agents. Agents retain facts and experiences, recall them later and reflect on
@@ -18,9 +32,9 @@ description: >-
   embedded Postgres database inside this app.
 
 
-  🔑 Anthropic API key (required): Hindsight uses Claude (Haiku 5.5) to extract and consolidate memories. After
-  installing, set HINDSIGHT_API_LLM_API_KEY under App Settings > Advanced > Environment variables. Until then the app
-  waits and won't open.
+  🔑 In App Settings → Advanced → Environment variables, select a provider and enter its API key.
+  OpenAI with GPT-6 Luna is the default. Each provider has its own editable model and key.
+  Hindsight sends relevant memory content to the selected provider.
 
 
   🔌 Connecting agents: The API and MCP server are at http://umbrel.local:8888 (or your Umbrel's IP or Tailscale
@@ -36,7 +50,10 @@ submission: https://github.com/CalvinWalzel/umbrel-community-app-store
 repo: https://github.com/vectorize-io/hindsight
 support: https://github.com/vectorize-io/hindsight/issues
 gallery: []
-releaseNotes: ""
+releaseNotes: >-
+  After updating, set OPENAI_API_KEY for GPT-6 Luna or select Anthropic and re-enter your key in
+  ANTHROPIC_API_KEY. Hindsight waits for the selected provider's key before starting.
+  Existing memories stay in place.
 dependencies: []
 path: ""
 defaultUsername: ""

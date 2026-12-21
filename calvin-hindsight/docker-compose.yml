@@ -14,15 +14,29 @@ services:
     # start-all.sh waits up to 60s for workers and the embedded Postgres to shut down cleanly.
     stop_grace_period: 75s
     shm_size: 1g
-    # HINDSIGHT_API_LLM_API_KEY is set by the user in App Settings > Advanced > Environment variables
-    # (declared in umbrel-app.yml). Without it the container idles with a hint in its logs instead of
-    # crash-looping on Hindsight's startup LLM check.
+    # Use a new setting so upgrades never forward an existing Anthropic key to OpenAI.
     command:
       - bash
       - -c
       - |
+        # Umbrel only injects overrides. Match the defaults displayed in the manifest.
+        case "$${HINDSIGHT_API_LLM_PROVIDER:-OpenAI}" in
+          OpenAI)
+            export HINDSIGHT_API_LLM_PROVIDER=openai-responses
+            key_setting=OPENAI_API_KEY
+            export HINDSIGHT_API_LLM_MODEL="$${OPENAI_MODEL:-gpt-6-luna}"
+            ;;
+          Anthropic)
+            export HINDSIGHT_API_LLM_PROVIDER=anthropic
+            key_setting=ANTHROPIC_API_KEY
+            export HINDSIGHT_API_LLM_MODEL="$${ANTHROPIC_MODEL:-claude-haiku-5-5}"
+            ;;
+          *) echo "Unsupported Hindsight provider" >&2; exit 1 ;;
+        esac
+        export HINDSIGHT_API_LLM_API_KEY="$${!key_setting}"
+        unset OPENAI_API_KEY ANTHROPIC_API_KEY
         if [ -z "$$HINDSIGHT_API_LLM_API_KEY" ]; then
-          echo "No Anthropic key: set HINDSIGHT_API_LLM_API_KEY in App Settings > Advanced > Environment variables" >&2
+          echo "Set $$key_setting in App Settings > Advanced > Environment variables" >&2
           trap 'exit 0' TERM
           sleep infinity & wait $$!
         fi
@@ -31,8 +45,6 @@ services:
       # API and MCP endpoint, for clients like Claude Code. Bearer auth with the app password.
       - "8888:8888"
     environment:
-      HINDSIGHT_API_LLM_PROVIDER: anthropic
-      HINDSIGHT_API_LLM_MODEL: claude-haiku-5-5
       # Every API and MCP request needs "Authorization: Bearer <app password>".
       HINDSIGHT_API_TENANT_EXTENSION: hindsight_api.extensions.builtin.tenant:ApiKeyTenantExtension
       HINDSIGHT_API_TENANT_API_KEY: ${APP_PASSWORD}

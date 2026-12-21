@@ -12,6 +12,13 @@ install -m644 sandbox/test.mjs "$APP_DATA_DIR/test.mjs"
 chmod 755 "$APP_DATA_DIR"
 cat > "$APP_DATA_DIR/check.yml" <<'YAML'
 services:
+  # Exercise the shared 4 GiB budget independently of the runner count.
+  runner: &pool
+    environment:
+      UMBREL_SANDBOX_MAX_RUNNERS: "16"
+  runner-2: *pool
+  runner-3: *pool
+  runner-4: *pool
   app_proxy:
     image: busybox
   server:
@@ -20,6 +27,6 @@ services:
       - ${APP_DATA_DIR}:/tests:ro
 YAML
 trap 'compose down --timeout 3 --volumes' EXIT
-compose up -d runner
+compose up -d runner runner-2 runner-3 runner-4
 compose run --rm --no-deps --entrypoint node server /tests/rpc.mjs /app/packages/plugins/umbrel-sandbox-provider/worker.mjs
 compose run --rm --no-deps --entrypoint node server /tests/test.mjs

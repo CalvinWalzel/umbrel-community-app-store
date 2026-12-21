@@ -1,0 +1,33 @@
+#!/bin/sh
+set -eu
+cd /control
+# The plugin worker reads this volume read-only. Slot one publishes settings
+# atomically so a runner reset never leaves a partially written timeout.
+if [ "$1" = 1 ]; then
+  (printenv UMBREL_SANDBOX_QUEUE_TIMEOUT || echo 4h) > queue-timeout.new
+  chmod 644 queue-timeout.new
+  mv -f queue-timeout.new queue-timeout
+fi
+rm -f "runner-$1.sock" "runner-$1.ready"
+case "$(printenv UMBREL_SANDBOX_MAX_RUNNERS)" in
+  2|4|6|8|12|16) set -- "$1" "$(printenv UMBREL_SANDBOX_MAX_RUNNERS)" ;;
+  *) set -- "$1" 1 ;;
+esac
+case "$(printenv UMBREL_SANDBOX_MEMORY_MIB)" in
+  512|1024|2048|4096) set -- "$1" "$2" "$(printenv UMBREL_SANDBOX_MEMORY_MIB)" ;;
+  *) set -- "$1" "$2" 2048 ;;
+esac
+case "$(printenv UMBREL_SANDBOX_POOL_GIB)" in
+  4|6|8|10|12|16|24|32|48|64) set -- "$1" "$2" "$3" "$(printenv UMBREL_SANDBOX_POOL_GIB)" ;;
+  *) set -- "$1" "$2" "$3" 4 ;;
+esac
+if [ "$1" -gt "$2" ] || [ "$(($1 * $3))" -gt "$(($4 * 1024))" ]; then
+  exec sleep infinity
+fi
+mkfifo -m 620 "runner-$1.ready"
+chgrp 1000 "runner-$1.ready"
+# Opening the write end and closing it sends EOF. No payload is needed.
+read -r wake < "runner-$1.ready" || :
+rm "runner-$1.ready"
+cd /
+exec node /opt/broker.mjs "$1"

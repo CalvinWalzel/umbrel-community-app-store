@@ -1,12 +1,13 @@
 export default {
-  id:'umbrel.sandbox-provider',apiVersion:1,version:'0.1.2',
+  id:'umbrel.sandbox-provider',apiVersion:1,version:'0.3.0',
   displayName:'Umbrel Sandbox Provider',author:'Community contributors',
   description:'Community plugin. Single-use local Docker sandbox for trusted workloads.',
   categories:['automation'],capabilities:['environment.drivers.register'],
   entrypoints:{worker:'./worker.mjs'},
   environmentDrivers:[{
     driverKey:'umbrel',kind:'sandbox_provider',displayName:'Umbrel Sandbox Provider',
-    description:'One concurrent job. Temporary storage, maximum one hour.',
+    description:'Concurrency set in Umbrel. Temporary storage, maximum one hour.',
+    defaultAcquireTimeoutMs:43230000,
     sandboxCapabilities:{reusableLeases:false},
     configSchema:{type:'object',properties:{}}
   }]

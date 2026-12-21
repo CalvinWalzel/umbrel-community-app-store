@@ -6,8 +6,29 @@ name: Paperclip (Calvin)
 icon: https://raw.githubusercontent.com/getumbrel/umbrel-apps-gallery/master/paperclip/icon.svg
 tagline: A team of AI agents for every person
 category: ai
-version: "2026.1214.0-4"
+version: "2026.1214.0-5"
 port: 8861
+environment:
+  - name: UMBREL_SANDBOX_MAX_RUNNERS
+    services: [runner, runner-2, runner-3, runner-4, runner-5, runner-6, runner-7, runner-8, runner-9, runner-10, runner-11, runner-12, runner-13, runner-14, runner-15, runner-16]
+    default: "2"
+    options: ["1", "2", "4", "6", "8", "12", "16"]
+    note: Maximum simultaneous Umbrel sandbox jobs across all agents. Change only when idle.
+  - name: UMBREL_SANDBOX_MEMORY_MIB
+    services: [runner, runner-2, runner-3, runner-4, runner-5, runner-6, runner-7, runner-8, runner-9, runner-10, runner-11, runner-12, runner-13, runner-14, runner-15, runner-16]
+    default: "2048"
+    options: ["512", "1024", "2048", "4096"]
+    note: Per-runner memory budget in MiB. Exceeding it resets the job. Brief spikes are possible. Docker ceiling is 4 GiB.
+  - name: UMBREL_SANDBOX_POOL_GIB
+    services: [runner, runner-2, runner-3, runner-4, runner-5, runner-6, runner-7, runner-8, runner-9, runner-10, runner-11, runner-12, runner-13, runner-14, runner-15, runner-16]
+    default: "4"
+    options: ["4", "6", "8", "10", "12", "16", "24", "32", "48", "64"]
+    note: Shared runner budget in GiB. Active slots are limited to this budget divided by the per-runner budget. No RAM is reserved.
+  - name: UMBREL_SANDBOX_QUEUE_TIMEOUT
+    services: [runner]
+    default: "4h"
+    options: ["15m", "30m", "1h", "2h", "4h", "8h", "12h"]
+    note: Maximum wait for a runner. The one-hour execution window starts when a slot opens. Earlier Paperclip deadlines still apply.
 requiresHttps: true
 description: >-
   Paperclip is a self-hosted control center for running AI agents like a team.
@@ -42,9 +63,11 @@ gallery:
   - https://raw.githubusercontent.com/getumbrel/umbrel-apps-gallery/master/paperclip/4.webp
   - https://raw.githubusercontent.com/getumbrel/umbrel-apps-gallery/master/paperclip/5.webp
 releaseNotes: |-
-  Fixes a sandbox startup failure by allowing Paperclip to execute its runner in the temporary workspace. The environment test now checks the actual runner binary. Select Sandbox as the driver and Umbrel Sandbox Provider as the provider.
+  Set the shared job limit in Umbrel app settings. Two jobs can run by default. Sixteen lightweight containers wait for work. Choose a queue timeout from 15 minutes to 12 hours. The default is four hours. Set the memory budget per runner in MiB.
 
-  Includes the experimental Umbrel Sandbox Provider for one trusted job at a time. The runner and relay start with the app. This changes remote runner connectivity for the entire instance. Jobs can reach the LAN and use temporary storage that resets after each run.
+  Update only when idle. Restarting Paperclip clears the waiting queue. Check affected runs before retrying them. The shared memory budget limits how many jobs start. Brief memory spikes can exceed it.
+
+  The experimental Umbrel Sandbox Provider changes remote runner connectivity for the entire instance. Jobs can reach the LAN and use temporary storage that resets after each run.
 
   In Settings → System plugins, install Umbrel Sandbox Provider. Enable Environments under Experimental, add a sandbox environment with this provider, and assign it to a test agent with maximum concurrent runs set to 1. Run the environment probe and agent test before relying on it.
 

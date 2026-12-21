@@ -1,9 +1,15 @@
 import http from 'node:http'
 import {setTimeout as delay} from 'node:timers/promises'
 
-export function request(path,data={}) {
+import fs from 'node:fs'
+
+const slots=Array.from({length:16},(_,i)=>i+1)
+const base=slot=>'/control/runner-'+slot
+const ready=slot=>fs.existsSync(base(slot)+'.ready')
+function request(path,data={},slot=Number(data.id?.split('-')[0])) {
+  if(!slots.includes(slot)) throw Error('Unknown lease')
   return new Promise((resolve,reject)=>{
-    const req=http.request({socketPath:'/control/runner.sock',method:'POST',path,agent:false},res=>{
+    const req=http.request({socketPath:base(slot)+'.sock',method:'POST',path,agent:false},res=>{
       let body=''
       res.setEncoding('utf8')
       res.on('data',chunk=>{body+=chunk})
@@ -21,15 +27,97 @@ export function request(path,data={}) {
     req.end(JSON.stringify(data))
   })
 }
+// One dispatcher per plugin worker. Releases and execution bypass the queue.
+const pending=[]
+let running=false
+const waits=new Map([['15m',15],['30m',30],['1h',60],['2h',120],['4h',240],['8h',480],['12h',720]])
+export function queueWaitMs(){
+  let setting
+  try { setting=fs.readFileSync('/control/queue-timeout','utf8').trim() }
+  catch(e){ if(e.code!=='ENOENT') throw e }
+  return (waits.get(setting) ?? 240)*60000
+}
+let stopping=false
+function acquire(data={},waitMs=queueWaitMs()) {
+  if(stopping) return Promise.reject(Error('Umbrel runner shutting down'))
+  if(pending.length>=128) return Promise.reject(Error('Umbrel runner queue full'))
+  const deadline=Math.min(Date.now()+waitMs,data.expires == null ? Infinity : Date.parse(data.expires))
+  if(!Number.isFinite(deadline) || deadline<=Date.now()) return Promise.reject(Error('Expired or invalid runner deadline'))
+  return new Promise((resolve,reject)=>{
+    const job={data,deadline,resolve,reject}
+    job.timer=setTimeout(()=>{
+      const i=pending.indexOf(job)
+      if(i>=0) pending.splice(i,1)
+      reject(Error('Umbrel runner queue timed out'))
+    },Math.max(0,deadline-Date.now()))
+    pending.push(job)
+    if(!running) void dispatch()
+  })
+}
+async function dispatch(){
+  running=true
+  try {
+    while(pending.length){
+      const job=pending[0]
+      try {
+        const lease=await trySlots(job)
+        if(lease){
+          if(pending[0]!==job || Date.now()>=job.deadline){
+            void terminate(lease).catch(()=>console.warn('Late lease cleanup failed'))
+            job.reject(Error('Umbrel runner queue timed out'))
+          } else job.resolve(lease)
+        } else if(Date.now()<job.deadline){
+          await delay(350)
+          continue
+        } else job.reject(Error('Umbrel runner queue timed out'))
+      } catch(e){job.reject(e)}
+      clearTimeout(job.timer)
+      if(pending[0]===job) pending.shift()
+    }
+  } finally { running=false }
+}
+async function trySlots({data,deadline}) {
+  for(const slot of slots) {
+    if(stopping || Date.now()>=deadline) return
+    if(ready(slot)) {
+      try {
+        fs.closeSync(fs.openSync(base(slot)+'.ready',fs.constants.O_WRONLY|fs.constants.O_NONBLOCK))
+      } catch(e) {
+        if(!['ENOENT','ENXIO'].includes(e.code)) throw e
+      }
+      for(let i=0;i<80 && !fs.existsSync(base(slot)+'.sock');i++) await delay(25)
+    }
+    if(stopping || Date.now()>=deadline) return
+    if(!fs.existsSync(base(slot)+'.sock')) continue
+    // A retiring PID 1 can reset a connection. Only retry read-only
+    // status probes in that case, never an ambiguous lease creation.
+    try {
+      if((await request('/status',{},slot)).busy) continue
+    } catch(e) {
+      if(['ENOENT','ECONNREFUSED','ECONNRESET','EPIPE','EACCES'].includes(e.code) || e.message==='Resetting') continue
+      throw e
+    }
+    if(stopping || Date.now()>=deadline) return
+    try { return await request('/acquire',data,slot) }
+    catch(e) {
+      // Only retry another slot when this one definitely did not grant a lease.
+      if(!['ENOENT','ECONNREFUSED'].includes(e.code) && !/busy|Resetting/.test(e.message)) throw e
+    }
+  }
+
+}
 async function terminate({providerLeaseId:id}) {
   if(!id) throw Error('Missing lease ID')
+  const slot=Number(id.split('-')[0])
+  if(ready(slot)) return {providerLeaseId:id,state:'destroyed'}
   const state=await request('/status',{id})
   if(state.active) {
     await request('/release',{id}).catch(()=>{})
     let confirmed=false
     for(let i=0;i<80;i++){
       await delay(250)
-      const next=await request('/status').catch(()=>null)
+      if(ready(slot)){confirmed=true;break}
+      const next=await request('/status',{},slot).catch(()=>null)
       if(next && next.generation!==state.generation){confirmed=true;break}
     }
     if(!confirmed) throw Error('Runner reset unconfirmed')
@@ -37,23 +125,30 @@ async function terminate({providerLeaseId:id}) {
   return {providerLeaseId:id,state:'destroyed'}
 }
 export default {
-  async setup(){},
-  async onHealth(){await request('/status');return {status:'ok',message:'Runner connected'}},
+  async setup(){stopping=false},
+  async onShutdown(){
+    stopping=true
+    for(const job of pending.splice(0)){
+      clearTimeout(job.timer)
+      job.reject(Error('Umbrel runner shutting down'))
+    }
+  },
+  async onHealth(){if(!ready(1)) await request('/status',{},1);return {status:'ok',message:'Runner connected'}},
   async onEnvironmentValidateConfig(){return {ok:true,normalizedConfig:{}}},
   async onEnvironmentProbe(){
     let lease
     try {
-      lease=await request('/acquire')
+      lease=await acquire({},5000)
       const result=await request('/exec',{id:lease.providerLeaseId,command:'sh',args:['-ec',
-        'test "$(id -u)" = 1001 && test -w . && test ! -w /control/runner.sock && node -v && tar --version | head -1 && codex --version && getconf GNU_LIBC_VERSION && install -m 700 /app/packages/paperclip-runner/dist/bin/paperclip-runnerd ./probe-runner && ./probe-runner --build-metadata >/dev/null && echo "Runner executable verified"']})
+        'test "$(id -u)" = 1001 && test -w . && test ! -w /control && node -v && tar --version | head -1 && codex --version && getconf GNU_LIBC_VERSION && install -m 700 /app/packages/paperclip-runner/dist/bin/paperclip-runnerd ./probe-runner && ./probe-runner --build-metadata >/dev/null && echo "Runner executable verified"']})
       return {ok:result.exitCode===0,summary:result.stdout+result.stderr}
     } catch(e){return {ok:false,summary:e.message}}
     finally {if(lease) await terminate(lease)}
   },
-  onEnvironmentAcquireLease:p=>request('/acquire',{expires:p.requestedExpiresAt}),
+  onEnvironmentAcquireLease:p=>acquire({expires:p.requestedExpiresAt},p.purpose ? 20000 : queueWaitMs()),
   onEnvironmentReleaseLease:terminate,onEnvironmentDestroyLease:terminate,onEnvironmentStopLease:terminate,
   async onEnvironmentInspectLease({providerLeaseId:id}){
-    return {providerLeaseId:id,state:(await request('/status',{id})).active?'active':'destroyed'}
+    return {providerLeaseId:id,state:!ready(Number(id.split('-')[0])) && (await request('/status',{id})).active?'active':'destroyed'}
   },
   async onEnvironmentRealizeWorkspace({lease}){
     if(!(await request('/status',{id:lease.providerLeaseId})).active) throw Error('Inactive lease')

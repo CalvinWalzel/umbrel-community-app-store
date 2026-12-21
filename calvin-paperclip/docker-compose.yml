@@ -34,10 +34,16 @@ services:
       - ${APP_DATA_DIR}/sandbox-manifest.mjs:/app/packages/plugins/umbrel-sandbox-provider/manifest.mjs:ro
       - ${APP_DATA_DIR}/sandbox-handlers.mjs:/app/packages/plugins/umbrel-sandbox-provider/handlers.mjs:ro
 
-  runner:
+  runner: &sandbox
     networks: [jobs]
     image: ghcr.io/paperclipai/paperclip:2026.1214.0@sha256:c02c4afdcd7557abb4c710fad5c0a8dd0c2d03fe5780e6444ba08775b93c13fc
-    entrypoint: ["node", "/opt/broker.mjs"]
+    entrypoint: ["sh", "/opt/wait.sh", "1"]
+    environment:
+      UMBREL_SANDBOX_QUEUE_TIMEOUT: "4h"
+      UMBREL_SANDBOX_MAX_RUNNERS: "2"
+      UMBREL_SANDBOX_MEMORY_MIB: "2048"
+      UMBREL_SANDBOX_POOL_GIB: "4"
+    mem_limit: 4g
     command: []
     user: "0:0"
     restart: always
@@ -50,8 +56,69 @@ services:
       - /work:rw,exec,nosuid,nodev,size=1024m,mode=755
       - /tmp:rw,nosuid,nodev,size=512m,mode=1777
     volumes:
+      - ${APP_DATA_DIR}/sandbox-wait.sh:/opt/wait.sh:ro
       - runner-control:/control
       - ${APP_DATA_DIR}/sandbox-broker.mjs:/opt/broker.mjs:ro
+
+  runner-2:
+    <<: *sandbox
+    entrypoint: ["sh", "/opt/wait.sh", "2"]
+
+  runner-3:
+    <<: *sandbox
+    entrypoint: ["sh", "/opt/wait.sh", "3"]
+
+  runner-4:
+    <<: *sandbox
+    entrypoint: ["sh", "/opt/wait.sh", "4"]
+
+  runner-5:
+    <<: *sandbox
+    entrypoint: ["sh", "/opt/wait.sh", "5"]
+
+  runner-6:
+    <<: *sandbox
+    entrypoint: ["sh", "/opt/wait.sh", "6"]
+
+  runner-7:
+    <<: *sandbox
+    entrypoint: ["sh", "/opt/wait.sh", "7"]
+
+  runner-8:
+    <<: *sandbox
+    entrypoint: ["sh", "/opt/wait.sh", "8"]
+
+  runner-9:
+    <<: *sandbox
+    entrypoint: ["sh", "/opt/wait.sh", "9"]
+
+  runner-10:
+    <<: *sandbox
+    entrypoint: ["sh", "/opt/wait.sh", "10"]
+
+  runner-11:
+    <<: *sandbox
+    entrypoint: ["sh", "/opt/wait.sh", "11"]
+
+  runner-12:
+    <<: *sandbox
+    entrypoint: ["sh", "/opt/wait.sh", "12"]
+
+  runner-13:
+    <<: *sandbox
+    entrypoint: ["sh", "/opt/wait.sh", "13"]
+
+  runner-14:
+    <<: *sandbox
+    entrypoint: ["sh", "/opt/wait.sh", "14"]
+
+  runner-15:
+    <<: *sandbox
+    entrypoint: ["sh", "/opt/wait.sh", "15"]
+
+  runner-16:
+    <<: *sandbox
+    entrypoint: ["sh", "/opt/wait.sh", "16"]
 
   runner-relay:
     image: ghcr.io/paperclipai/paperclip:2026.1214.0@sha256:c02c4afdcd7557abb4c710fad5c0a8dd0c2d03fe5780e6444ba08775b93c13fc

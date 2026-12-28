@@ -1,0 +1,36 @@
+version: "3.7"
+
+services:
+  app_proxy:
+    environment:
+      APP_HOST: calvin-glimmer_server_1
+      APP_PORT: 8080
+
+  # Umbrel apps call the authenticated container API on 18081. No host port.
+  server:
+    image: ghcr.io/calvinwalzel/glimmer-gateway:sha-298d3bbddad8583c290fc31d7703363c9a04967d@sha256:0cbbb9fc373d27abfa46caafe1835c20f37b0b2531b9ad2b2468193a1ad64ac8
+    command: ["app"]
+    user: "1000:1000"
+    restart: on-failure
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      APP_PASSWORD: "${APP_PASSWORD}"
+    volumes:
+      - ${APP_DATA_DIR}/data/config:/data
+      - ${APP_DATA_DIR}/data/run:/run/glimmer:ro
+
+  # Only this credential-free UDP sender needs access to physical LAN broadcasts.
+  # It listens on the shared Unix socket and opens no network listener.
+  wake:
+    image: ghcr.io/calvinwalzel/glimmer-gateway:sha-298d3bbddad8583c290fc31d7703363c9a04967d@sha256:0cbbb9fc373d27abfa46caafe1835c20f37b0b2531b9ad2b2468193a1ad64ac8
+    command: ["wake"]
+    network_mode: host
+    user: "1000:1000"
+    restart: on-failure
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - ${APP_DATA_DIR}/data/run:/run/glimmer

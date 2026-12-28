@@ -1,0 +1,31 @@
+manifestVersion: 1
+id: calvin-glimmer
+name: Glimmer
+tagline: Wake your gaming PC for private AI requests
+icon: https://raw.githubusercontent.com/CalvinWalzel/umbrel-community-app-store/main/gallery/calvin-glimmer/icon.svg
+category: ai
+version: "0.1.0"
+port: 18189
+description: >-
+  Route OpenAI and Anthropic requests to Glimmer on your Windows gaming PC. The gateway waits for the model to load, streams responses and gives games priority. It has no cloud fallback.
+
+
+  Requires a compatible Glimmer Windows helper on port 18082. This app includes the gateway only. Use the app password shown by Umbrel to open the dashboard. Enter the helper IPv4 address, its public certificate for LAN connections and two separate API keys. For optional Wake-on-LAN, provide the wired MAC and subnet broadcast. Only the wake sender uses host networking.
+
+
+  Other Umbrel apps can use http://calvin-glimmer_server_1:18081/v1 with the client key and model glimmer. Opening the dashboard or listing models never wakes your PC.
+developer: CalvinWalzel
+website: https://github.com/CalvinWalzel/glimmer-gateway
+submitter: CalvinWalzel
+submission: https://github.com/CalvinWalzel/umbrel-community-app-store
+repo: https://github.com/CalvinWalzel/glimmer-gateway
+support: https://github.com/CalvinWalzel/glimmer-gateway/issues
+gallery: []
+releaseNotes: >-
+  Initial release with a setup dashboard, persistent configuration, authenticated inference, streaming, cancellation and optional Wake-on-LAN.
+dependencies: []
+path: ""
+defaultUsername: ""
+deterministicPassword: true
+backupIgnore:
+  - data/run/*

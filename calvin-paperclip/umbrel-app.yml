@@ -6,7 +6,7 @@ name: Paperclip (Calvin)
 icon: https://raw.githubusercontent.com/getumbrel/umbrel-apps-gallery/master/paperclip/icon.svg
 tagline: A team of AI agents for every person
 category: ai
-version: "2026.1214.0-5"
+version: "2026.1221.0"
 port: 8861
 environment:
   - name: UMBREL_SANDBOX_MAX_RUNNERS
@@ -63,6 +63,10 @@ gallery:
   - https://raw.githubusercontent.com/getumbrel/umbrel-apps-gallery/master/paperclip/4.webp
   - https://raw.githubusercontent.com/getumbrel/umbrel-apps-gallery/master/paperclip/5.webp
 releaseNotes: |-
+  Paperclip 2026.1221.0 adds company run limits, Emergency STOP and unified labels. This package keeps the custom Umbrel sandbox runners, relay and queue settings.
+
+  To connect a local model over HTTP on your LAN, choose Local endpoint and enter a private numeric IP address that the agent can reach.
+
   Set the shared job limit in Umbrel app settings. Two jobs can run by default. Sixteen lightweight containers wait for work. Choose a queue timeout from 15 minutes to 12 hours. The default is four hours. Set the memory budget per runner in MiB.
 
   Update only when idle. Restarting Paperclip clears the waiting queue. Check affected runs before retrying them. The shared memory budget limits how many jobs start. Brief memory spikes can exceed it.
@@ -73,9 +77,7 @@ releaseNotes: |-
 
   This community edition requires umbrelOS 2.0 or later and uses HTTPS. It stores data separately from the official Paperclip app.
 
-  This release speeds up large boards, lets you browse more than 100 tasks, syncs recent items across browsers, and lets you stop runs during startup.
-
-  Full release notes can be found at https://github.com/paperclipai/paperclip/releases/tag/v2026.1214.0
+  Full release notes can be found at https://github.com/paperclipai/paperclip/releases/tag/v2026.1221.0
 dependencies: []
 path: ""
 defaultUsername: ""
